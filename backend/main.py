@@ -56,7 +56,77 @@ def get_readonly_db(db_path: str) -> sqlite3.Connection:
 
 
 def query_users_ai_staff(db_path: str, search: str = "", page: int = 1, page_size: int = 50) -> Dict:
-    """查询 ai-staff / marketing-craft 类型的用户"""
+    """查询 ai-staff / marketing-craft 类型的用户（自动检测 admin 或 users 表）"""
+    conn = get_readonly_db(db_path)
+    try:
+        tables = [r[0] for r in conn.execute("SELECT name FROM sqlite_master WHERE type='table'").fetchall()]
+
+        if "admin" in tables:
+            table = "admin"
+            count_sql = "SELECT COUNT(*) FROM admin"
+            count_params = []
+            if search:
+                count_sql += " WHERE phone LIKE ? OR username LIKE ?"
+                count_params = [f"%{search}%", f"%{search}%"]
+            total = conn.execute(count_sql, count_params).fetchone()[0]
+
+            offset = (page - 1) * page_size
+            sql = "SELECT id, username, phone, created_at FROM admin"
+            params = []
+            if search:
+                sql += " WHERE phone LIKE ? OR username LIKE ?"
+                params = [f"%{search}%", f"%{search}%"]
+            sql += " ORDER BY created_at DESC LIMIT ? OFFSET ?"
+            params.extend([page_size, offset])
+            rows = conn.execute(sql, params).fetchall()
+
+            users = []
+            for row in rows:
+                users.append({
+                    "id": row["id"],
+                    "phone": row["phone"],
+                    "nickname": row["username"] or "",
+                    "created_at": row["created_at"],
+                    "last_login_at": None,
+                })
+            trend = _get_trend_data(conn, "admin", "created_at", search)
+        else:
+            table = "users"
+            count_sql = "SELECT COUNT(*) FROM users"
+            count_params = []
+            if search:
+                count_sql += " WHERE phone LIKE ? OR nickname LIKE ?"
+                count_params = [f"%{search}%", f"%{search}%"]
+            total = conn.execute(count_sql, count_params).fetchone()[0]
+
+            offset = (page - 1) * page_size
+            sql = "SELECT id, phone, nickname, created_at, last_login_at FROM users"
+            params = []
+            if search:
+                sql += " WHERE phone LIKE ? OR nickname LIKE ?"
+                params = [f"%{search}%", f"%{search}%"]
+            sql += " ORDER BY created_at DESC LIMIT ? OFFSET ?"
+            params.extend([page_size, offset])
+            rows = conn.execute(sql, params).fetchall()
+
+            users = []
+            for row in rows:
+                users.append({
+                    "id": row["id"],
+                    "phone": row["phone"],
+                    "nickname": row["nickname"],
+                    "created_at": row["created_at"],
+                    "last_login_at": row["last_login_at"],
+                })
+            trend = _get_trend_data(conn, "users", "created_at", search)
+
+        return {"total": total, "users": users, "trend": trend}
+    finally:
+        conn.close()
+
+
+def query_users_deploy_easy(db_path: str, search: str = "", page: int = 1, page_size: int = 50) -> Dict:
+    """查询 deploy-easy 认证库用户（users 表: id, phone, nickname, created_at, last_login_at）"""
     conn = get_readonly_db(db_path)
     try:
         # 总数
@@ -83,59 +153,9 @@ def query_users_ai_staff(db_path: str, search: str = "", page: int = 1, page_siz
             users.append({
                 "id": row["id"],
                 "phone": row["phone"],
-                "nickname": row["nickname"],
+                "nickname": row["nickname"] or "",
                 "created_at": row["created_at"],
                 "last_login_at": row["last_login_at"],
-            })
-
-        # 趋势数据（按天统计注册数）
-        trend = _get_trend_data(conn, "users", "created_at", search)
-
-        return {"total": total, "users": users, "trend": trend}
-    finally:
-        conn.close()
-
-
-def query_users_deploy_easy(db_path: str, search: str = "", page: int = 1, page_size: int = 50) -> Dict:
-    """查询 deploy-easy 类型的用户"""
-    conn = get_readonly_db(db_path)
-    try:
-        # 总数
-        count_sql = "SELECT COUNT(*) FROM users"
-        count_params = []
-        if search:
-            count_sql += " WHERE user_id LIKE ?"
-            count_params = [f"%{search}%"]
-        total = conn.execute(count_sql, count_params).fetchone()[0]
-
-        # 用户列表（关联 credentials 表获取用户名）
-        offset = (page - 1) * page_size
-        sql = """
-            SELECT u.user_id, u.paid_type, u.paid_at, u.expires_at,
-                   u.created_at, u.is_admin, u.credits,
-                   c.username
-            FROM users u
-            LEFT JOIN user_credentials c ON u.user_id = c.user_id
-        """
-        params = []
-        if search:
-            sql += " WHERE u.user_id LIKE ? OR c.username LIKE ?"
-            params = [f"%{search}%", f"%{search}%"]
-        sql += " ORDER BY u.created_at DESC LIMIT ? OFFSET ?"
-        params.extend([page_size, offset])
-        rows = conn.execute(sql, params).fetchall()
-
-        users = []
-        for row in rows:
-            users.append({
-                "user_id": row["user_id"],
-                "username": row["username"] or "",
-                "paid_type": row["paid_type"],
-                "credits": row["credits"],
-                "is_admin": bool(row["is_admin"]),
-                "created_at": row["created_at"],
-                "paid_at": row["paid_at"],
-                "expires_at": row["expires_at"],
             })
 
         # 趋势数据
@@ -216,16 +236,25 @@ def _get_trend_data(conn: sqlite3.Connection, table: str, date_col: str, search:
         """
         params = []
         if search:
-            # 尝试用 phone/nickname/username 模糊匹配
-            if table == "users":
-                sql += " WHERE "
-                # 检查可用列
-                if "phone" in columns:
-                    sql += "phone LIKE ? OR nickname LIKE ?"
-                    params = [f"%{search}%", f"%{search}%"]
-                elif "user_id" in columns:
-                    sql += "user_id LIKE ?"
-                    params = [f"%{search}%"]
+            sql += " WHERE "
+            if "phone" in columns and "nickname" in columns:
+                sql += "phone LIKE ? OR nickname LIKE ?"
+                params = [f"%{search}%", f"%{search}%"]
+            elif "phone" in columns and "username" in columns:
+                sql += "phone LIKE ? OR username LIKE ?"
+                params = [f"%{search}%", f"%{search}%"]
+            elif "phone" in columns:
+                sql += "phone LIKE ?"
+                params = [f"%{search}%"]
+            elif "username" in columns:
+                sql += "username LIKE ?"
+                params = [f"%{search}%"]
+            elif "user_id" in columns:
+                sql += "user_id LIKE ?"
+                params = [f"%{search}%"]
+            else:
+                sql = sql.replace(" WHERE ", "")
+                params = []
         sql += f"""
             GROUP BY DATE({date_col})
             ORDER BY day DESC
@@ -242,6 +271,9 @@ def get_count_ai_staff(db_path: str) -> int:
     try:
         conn = get_readonly_db(db_path)
         try:
+            tables = [r[0] for r in conn.execute("SELECT name FROM sqlite_master WHERE type='table'").fetchall()]
+            if "admin" in tables:
+                return conn.execute("SELECT COUNT(*) FROM admin").fetchone()[0]
             return conn.execute("SELECT COUNT(*) FROM users").fetchone()[0]
         finally:
             conn.close()
@@ -361,7 +393,7 @@ async def get_overview(username: str = Depends(verify_token)):
         try:
             if db_type == "ai_staff_users":
                 user_count = get_count_ai_staff(db_path)
-            elif db_type == "deploy_easy_users":
+            elif db_type in ("deploy_easy_users", "deploy_easy_auth"):
                 user_count = get_count_deploy_easy(db_path)
             elif db_type == "ai_cs_admin":
                 user_count = get_count_ai_cs_admin(db_path)
@@ -405,7 +437,7 @@ async def get_project_users(
 
     if db_type == "ai_staff_users":
         result = query_users_ai_staff(project["db_path"], search, page, page_size)
-    elif db_type == "deploy_easy_users":
+    elif db_type in ("deploy_easy_users", "deploy_easy_auth"):
         result = query_users_deploy_easy(project["db_path"], search, page, page_size)
     elif db_type == "ai_cs_admin":
         result = query_users_ai_cs_admin(project["db_path"], search, page, page_size)
@@ -444,3 +476,4 @@ if os.path.exists(frontend_dir):
 if __name__ == "__main__":
     import uvicorn
     uvicorn.run(app, host="0.0.0.0", port=8800)
+
