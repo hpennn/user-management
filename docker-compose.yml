@@ -10,14 +10,14 @@ services:
     environment:
       - ADMIN_USERNAME=admin
       - ADMIN_PASSWORD=admin123456
-      # 各项目数据库路径（容器内路径）
+      # Database paths (container paths)
       - AI_STAFF_DB_PATH=/data/ai-staff/data/ai_staff.db
       - MARKETING_CRAFT_DB_PATH=/data/marketing-craft/data/ai_staff.db
-      - DEPLOY_EASY_DB_PATH=/data/deploy-easy/web/data/deploy.db
+      - DEPLOY_EASY_DB_PATH=/data/deploy-easy/data/ai_staff.db
       - AI_CS_MANAGER_DB_PATH=/data/ai-cs-manager/data/config.json
     volumes:
-      # 挂载各项目数据库目录（只读模式）
+      # Mount project data directories (read-only)
       - /www/wwwroot/ai-staff/data/:/data/ai-staff/data/:ro
       - /www/wwwroot/marketing-craft/data/:/data/marketing-craft/data/:ro
-      - /www/wwwroot/deploy-easy/web/data/:/data/deploy-easy/web/data/:ro
+      - /www/wwwroot/deploy-easy/data/:/data/deploy-easy/data/:ro
       - /www/wwwroot/ai-cs-manager/data/:/data/ai-cs-manager/data/:ro
