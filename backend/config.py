@@ -52,7 +52,7 @@ PROJECTS: Dict[str, Dict] = {
         "db_type": "deploy_easy_users",
         "db_path": os.environ.get(
             "DEPLOY_EASY_DB_PATH",
-            "/data/deploy-easy/web/data/deploy.db"
+            "/data/deploy-easy/data/ai_staff.db"
         ),
         "user_table": "users",
         "cred_table": "user_credentials",
@@ -72,48 +72,48 @@ PROJECTS: Dict[str, Dict] = {
     # ============ 私有项目 (Cloudflare KV) ============
     "ai-naming": {
         "name": "AI起名助手",
-        "domain": "naming.hpennn.xyz",
+        "domain": "www.hpenn.online",
         "description": "AI智能起名工具",
         "db_type": "cloudflare_kv",
         "api_endpoint": os.environ.get(
             "AI_NAMING_API",
-            "https://naming.hpennn.xyz/api/admin/users"
+            "https://www.hpenn.online/api/admin/users"
         ),
         "api_token": os.environ.get("AI_NAMING_API_TOKEN", ""),
         "status": "reserved",
     },
     "ai-blessing": {
         "name": "AI祝福语生成",
-        "domain": "blessing.hpennn.xyz",
+        "domain": "www.zhinenti.vip",
         "description": "AI智能祝福语生成工具",
         "db_type": "cloudflare_kv",
         "api_endpoint": os.environ.get(
             "AI_BLESSING_API",
-            "https://blessing.hpennn.xyz/api/admin/users"
+            "https://www.zhinenti.vip/api/admin/users"
         ),
         "api_token": os.environ.get("AI_BLESSING_API_TOKEN", ""),
         "status": "reserved",
     },
     "ai-copywriter": {
         "name": "AI文案生成",
-        "domain": "copywriter.hpennn.xyz",
+        "domain": "www.zhinenti.xyz",
         "description": "AI智能文案生成工具",
         "db_type": "cloudflare_kv",
         "api_endpoint": os.environ.get(
             "AI_COPYWRITER_API",
-            "https://copywriter.hpennn.xyz/api/admin/users"
+            "https://www.zhinenti.xyz/api/admin/users"
         ),
         "api_token": os.environ.get("AI_COPYWRITER_API_TOKEN", ""),
         "status": "reserved",
     },
     "doc-summary": {
         "name": "文档摘要工具",
-        "domain": "summary.hpennn.xyz",
+        "domain": "doc.hpenn.xyz",
         "description": "AI文档摘要与总结工具",
         "db_type": "cloudflare_kv",
         "api_endpoint": os.environ.get(
             "DOC_SUMMARY_API",
-            "https://summary.hpennn.xyz/api/admin/users"
+            "https://doc.hpenn.xyz/api/admin/users"
         ),
         "api_token": os.environ.get("DOC_SUMMARY_API_TOKEN", ""),
         "status": "reserved",
