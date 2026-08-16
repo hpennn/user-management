@@ -16,7 +16,7 @@ TOKEN_EXPIRE_SECONDS = 24 * 60 * 60  # 24小时
 # 每个项目的数据库路径和用户表类型
 # 用户表类型:
 #   - "ai_staff_users": ai-staff / marketing-craft 模式，users表含phone字段
-#   - "deploy_easy_users": deploy-easy 模式，users + user_credentials表
+#   - "deploy_easy_auth": deploy-easy 认证库模式，users 表(phone/nickname)
 #   - "ai_cs_admin": ai-cs-manager 模式，无注册用户，只有admin配置
 #   - "cloudflare_kv": 私有项目(CF Pages + KV)模式，预留API接口
 
@@ -49,7 +49,7 @@ PROJECTS: Dict[str, Dict] = {
         "name": "一键部署助手",
         "domain": "deploy.zhinenti.cn",
         "description": "AI自动化部署助手",
-        "db_type": "ai_staff_users",
+        "db_type": "deploy_easy_auth",
         "db_path": os.environ.get(
             "DEPLOY_EASY_DB_PATH",
             "/data/deploy-easy/data/ai_staff.db"
