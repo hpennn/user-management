@@ -170,19 +170,19 @@ async def query_users_cloudflare_kv(project: Dict, search: str = "", page: int =
     api_endpoint = project.get("api_endpoint", "")
     api_token = project.get("api_token", "")
 
-    if not api_endpoint or not api_token:
+    if not api_endpoint:
         return {
             "total": 0,
             "users": [],
             "trend": [],
-            "message": "未配置API端点或Token，该项目为预留状态",
+            "message": "未配置API端点，该项目为预留状态",
         }
 
     try:
         async with httpx.AsyncClient(timeout=10.0) as client:
             resp = await client.get(
                 api_endpoint,
-                headers={"Authorization": f"Bearer {api_token}"},
+                headers={"Authorization": f"Bearer {api_token}"} if api_token else {},
                 params={"search": search, "page": page, "page_size": page_size},
             )
             resp.raise_for_status()
