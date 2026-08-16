@@ -47,9 +47,9 @@ PROJECTS: Dict[str, Dict] = {
     },
     "deploy-easy": {
         "name": "一键部署助手",
-        "domain": "auto.zhinenti.cn",
+        "domain": "deploy.zhinenti.cn",
         "description": "AI自动化部署助手",
-        "db_type": "deploy_easy_users",
+        "db_type": "ai_staff_users",
         "db_path": os.environ.get(
             "DEPLOY_EASY_DB_PATH",
             "/data/deploy-easy/data/ai_staff.db"
